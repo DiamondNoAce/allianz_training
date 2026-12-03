@@ -73,3 +73,10 @@ Im Browser öffnet sich die lokale Oberfläche, standardmäßig http://localhost
 - Keine dauerhafte Speicherung durch die App selbst (nur Streamlit-Session). CrewAI kann eigene Laufzeitdaten/Logs anlegen; KI-Daten werden an Blablador übertragen. Telemetrie wird soweit über Konfiguration möglich deaktiviert. Keine Garantie für Datenschutz, DSGVO-Konformität, Faktenfreigabe, Prompt-Injection-Schutz oder fachliche Qualität. Nur fiktive Daten verwenden. Vor echtem Einsatz menschliche Fachprüfung und Datenschutzprüfung erforderlich.
 - Die Python-Syntax und lokalen Engine-Tests wurden geprüft. CrewAI/Streamlit waren in der Erstellungsumgebung nicht installiert; ein echter LLM-Aufruf, UI-Integration und Modellkompatibilität konnten nicht getestet werden. `check_api.py` dient als erster Live-Test. Bei API-Fehlern prüfen: Token, Endpoint, Modell und Paketversionen. Die Versionen sind als kompatible Zielbereiche spezifiziert, nicht als live getesteter Lockfile.
 - Offizielle Dokumentation: https://docs.crewai.com/ ; https://docs.streamlit.io/ ; https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/
+
+## 6. Verwendete Pakete/Bibliotheken:
+Python 3.13.0
+CrewAI 1.15.48
+Streamlit 1.68.0
+Pydantic 2.12.5
+python-dotenv 1.2.4
