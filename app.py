@@ -22,7 +22,12 @@ with st.sidebar:
         st.caption('Fester Schwierigkeitsgrad: ' + FIXED_CASES[selected].difficulty)
     else:
         topic = st.selectbox('Thema', TOPICS[category])
-        difficulty = st.selectbox('Schwierigkeitsgrad', ['Einfach', 'Mittel', 'Anspruchsvoll'], index=1)
+        difficulty_label = st.selectbox(
+            'Schwierigkeitsgrad',
+            ['Anfänger', 'Fortgeschritten', 'Experte'],
+            index=1,
+        )
+        difficulty = difficulty_label
     if st.session_state.training:
         st.caption('Neue Auswahl gilt erst beim Start eines neuen Trainings. Der aktuelle Chat wird dann verworfen.')
     if st.button('Training starten', type='primary', use_container_width=True):
