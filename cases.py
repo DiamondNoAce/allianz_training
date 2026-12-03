@@ -1,6 +1,8 @@
 """Vier unveränderliche Pflichtfälle und fachliche Trainingsvorgaben."""
+
 from models import Scenario, Persona, Fact
 
+# Kategorien und Themen werden gemeinsam von der UI und den Szenario-Prompts verwendet.
 CATEGORIES = ['Trauer & Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
 TOPICS = {
     CATEGORIES[0]: ['Auszahlungsverzögerung nach Todesfall', 'Existenzbedrohender Großschaden (Brand / Hochwasser)', 'Pflegefall in der Familie / Demenz-Diagnose', 'Schwerer Verkehrsunfall mit Personenschaden'],
@@ -30,9 +32,11 @@ GENERAL_REFERENCES = [
 EVALUATION_CRITERIA = 'Empathie, Kommunikationsstärke (verständliche Sprache), Problemlösung, aktives Zuhören (keine unnötigen Wiederholungsfragen), Konfliktlösung; Leitfaden, Professionalität, situationsgerechte VoC-Überleitung. 0–100 pro beobachtbarem KPI, null falls nicht beurteilbar.'
 
 def f(id, value, rule, access='customer'):
+    """Erzeugt eine freigabegesteuerte Fallinformation."""
     return Fact(id=id, value=value, release_rule=rule, access=access)
 
 def make(title, category, difficulty, persona, problem, tone, context, public, facts, opening, level, question, escalate, calm, reactions, good, bad, criteria, references):
+    """Baut aus den Fallparametern ein vollständiges und validiertes Szenario."""
     return Scenario(title=title, category=category, difficulty=difficulty, persona=Persona(**persona), problem=problem, focus=FOCUS[category], tone=tone, contract_context=context, public_facts=public, hidden_facts=facts, opening=opening, initial_level=level, expert_question=question, escalation_triggers=escalate, deescalation_triggers=calm, customer_reactions=reactions, good_outcome=good, bad_outcome=bad, challenges=escalate, success_criteria=criteria, abort_criteria=['Eskalationsstufe 5', '100 Nachrichten'], approved_references=GENERAL_REFERENCES+references)
 
 FIXED_CASES = {

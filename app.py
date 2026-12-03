@@ -1,5 +1,7 @@
 """Streamlit-Frontend. Start: python -m streamlit run app.py"""
+
 import streamlit as st
+
 from cases import FIXED_CASES, CATEGORIES, TOPICS, PHASES
 from engine import Session
 from agents import CrewBackend
@@ -8,14 +10,19 @@ st.set_page_config(page_title='Service Training | Hochschulprototyp', page_icon=
 st.title('Service Training Studio')
 st.caption('ISE · Hochschulprototyp für den Allianz-Kundenservice · Fiktive Trainingsfälle')
 st.info('Geschützter Lernraum. Bitte keine echten Kundendaten, Namen, Vertragsnummern oder vertraulichen Unternehmensinformationen eingeben. Keine betriebliche Leistungsüberwachung.')
+
+# Streamlit behält die aktive Trainingssitzung während Reruns über diese Session State Variable.
 if 'training' not in st.session_state:
     st.session_state.training = None
 
 with st.sidebar:
     st.header('Training konfigurieren')
+
+    # Die Auswahl bestimmt, ob ein festes Trainingsszenario oder ein KI-generiertes Szenario gestartet wird.
     category = st.selectbox('Kategorie', CATEGORIES)
     source = st.radio('Falltyp', ['Pflichtszenario', 'Neues KI-Szenario'])
     fixed_ids = [i for i, sc in FIXED_CASES.items() if sc.category == category]
+
     if source == 'Pflichtszenario':
         selected = st.selectbox('Trainingsfall', fixed_ids, format_func=lambda i: FIXED_CASES[i].title)
         st.caption('Fester Schwierigkeitsgrad: ' + FIXED_CASES[selected].difficulty)
@@ -27,19 +34,23 @@ with st.sidebar:
             index=1,
         )
         difficulty = difficulty_label
+
     if st.session_state.training:
         st.caption('Neue Auswahl gilt erst beim Start eines neuen Trainings. Der aktuelle Chat wird dann verworfen.')
+
     if st.button('Training starten', type='primary', use_container_width=True):
         try:
             if source == 'Pflichtszenario':
                 scenario = FIXED_CASES[selected]
             else:
+                # Neue Fälle werden durch den Scenario Designer erzeugt und vor der Nutzung validiert.
                 with st.spinner('Scenario Designer entwickelt den Fall …'):
                     scenario = CrewBackend().design(category, topic, difficulty, [s.model_dump() for s in FIXED_CASES.values()])
             st.session_state.training = Session.start(scenario)
             st.rerun()
         except Exception as exc:
             st.error(f'Start nicht möglich ({type(exc).__name__}). Prüfe .env, Modell, API-Verbindung oder versuche es erneut.')
+
     if st.session_state.training:
         if st.button('Denselben Fall erneut trainieren', use_container_width=True):
             current = st.session_state.training

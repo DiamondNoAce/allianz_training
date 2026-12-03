@@ -1,10 +1,12 @@
 import unittest
+
 from cases import FIXED_CASES, CATEGORIES
 from models import Analysis, FactReview, FactRequest, CustomerReply, KPIs, Feedback
 from engine import Session
 from agents import CrewBackend
 
 class FakeBackend:
+    """Offline-Ersatz für CrewAI; steuert vorhersehbare Analyse- und Antwortwerte."""
     def __init__(self, delta=0, requests=(), goal=False, met=(), follow=None, fail=False, conversation_end='continue'):
         self.delta, self.requests, self.goal, self.met, self.follow, self.fail = delta, requests, goal, met, follow, fail
         self.conversation_end = conversation_end
@@ -17,6 +19,7 @@ class FakeBackend:
         return CustomerReply(message='Testantwort', follow_up=self.follow)
 
 def req(id, evidence='Vertragsnummer'):
+    """Hilfsfunktion für einen freigegebenen Test-Faktenantrag."""
     return FactRequest(fact_id=id, approved=True, evidence=evidence, reason='Test')
 
 class EngineTests(unittest.TestCase):

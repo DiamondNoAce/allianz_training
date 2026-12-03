@@ -1,18 +1,22 @@
 """Gemeinsame Datenmodelle für alle Crews und die Python-Steuerung."""
+
 from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
+# Diese Literals begrenzen Kategorien, Schwierigkeit und Prozessstatus auf erlaubte Werte.
 Category = Literal['Trauer & Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
 Difficulty = Literal['Anfänger', 'Fortgeschritten', 'Experte']
 Phase = Literal['offen', 'in Bearbeitung', 'erfüllt', 'nicht anwendbar']
 
 class Fact(BaseModel):
+    """Einzige freigabefähige Information mit öffentlicher oder interner Zugriffsklasse."""
     id: str = Field(pattern=r'^[a-z][a-z0-9_]*$')
     value: str = Field(min_length=1)
     release_rule: str = Field(min_length=1)
     access: Literal['customer', 'staff_lookup', 'evaluation_only'] = 'customer'
 
 class Persona(BaseModel):
+    """Fiktive Kundeneigenschaften, die der Kunden-Agent erhält."""
     name: str
     age: int = Field(ge=18, le=110)
     personality: str
@@ -22,6 +26,7 @@ class Persona(BaseModel):
     expression: str
 
 class Scenario(BaseModel):
+    """Vollständige Beschreibung eines festen oder KI-generierten Trainingsfalls."""
     title: str
     category: Category
     difficulty: Difficulty
@@ -53,6 +58,7 @@ class Scenario(BaseModel):
         return self
 
 class Analysis(BaseModel):
+    """Strukturierte interne Analyse einer einzelnen Mitarbeiter-Nachricht."""
     escalation_delta: Literal[-1, 0, 1]
     process: list[Phase] = Field(min_length=6, max_length=6)
     met_criteria: list[int]  # 1-basierte IDs
@@ -75,6 +81,7 @@ class CustomerReply(BaseModel):
     follow_up: str | None = None
 
 class KPIs(BaseModel):
+    """Fünf bewertbare Gesprächskompetenzen und optionaler Gesamtscore."""
     empathy: int | None = Field(ge=0, le=100)
     communication: int | None = Field(ge=0, le=100)
     problem_solving: int | None = Field(ge=0, le=100)
@@ -83,10 +90,12 @@ class KPIs(BaseModel):
 
     @property
     def overall(self):
+        """Berechnet den Gesamtscore nur, wenn alle fünf KPI-Werte vorhanden sind."""
         values = list(self.model_dump().values())
         return round(sum(values) / 5, 1) if all(v is not None for v in values) else None
 
 class Feedback(BaseModel):
+    """Vom Feedback-Agent erzeugte und für die UI freigegebene Auswertung."""
     strengths: list[str] = Field(min_length=3, max_length=3)
     improvements: list[str] = Field(min_length=3, max_length=3)
     kpis: KPIs
@@ -97,6 +106,7 @@ class Feedback(BaseModel):
     next_training: str
 
 class QualityReview(BaseModel):
+    """Qualitätsprüfung des Feedbackentwurfs mit Freigabe oder Korrekturhinweisen."""
     approved: bool
     corrections: list[str]
     unverifiable: list[str]

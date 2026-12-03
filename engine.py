@@ -8,6 +8,8 @@ MAX_MESSAGES = 100
 
 @dataclass
 class Session:
+    """Hält den vollständigen Zustand eines Gesprächs unabhängig von Streamlit und CrewAI."""
+
     scenario: Scenario
     messages: list[dict] = field(default_factory=list)
     lookups: list[dict] = field(default_factory=list)
@@ -24,16 +26,19 @@ class Session:
 
     @classmethod
     def start(cls, scenario):
+        """Startet eine neue Sitzung und setzt den Kundenmitteilung-Einstieg."""
         s = cls(scenario=scenario.model_copy(deep=True), level=scenario.initial_level)
         s.messages.append({'role':'assistant','content':scenario.opening})
         s.escalation_history.append(s.level)
         return s
 
     def finish(self, status, reason):
+        """Beendet die Sitzung mit Status und für Feedback nutzbarem Abschlussgrund."""
         self.status, self.end_reason = status, reason
 
     @staticmethod
     def _farewell(text):
+        """Erkennt häufige Verabschiedungen deterministisch ohne zusätzlichen KI-Aufruf."""
         normalized = text.casefold()
         return any(marker in normalized for marker in (
             'tschüss',
@@ -43,6 +48,7 @@ class Session:
         ))
 
     def turn(self, text, backend):
+        """Führt eine Mitarbeiter-Nachricht transaktional aus."""
         if self.status != 'active':
             raise ValueError('Gespräch ist beendet.')
         text = text.strip()
@@ -54,12 +60,14 @@ class Session:
         self.__dict__.update(s.__dict__)
 
     def _turn(self, text, backend):
+        """Verarbeitet eine Nachricht, aktualisiert Zustand und ruft nur benötigte KI-Crews auf."""
         sc = self.scenario
         self.messages.append({'role':'user','content':text})
         if len(self.messages) >= MAX_MESSAGES:
             self.finish('failed', 'Nachrichtenlimit (100) erreicht')
             return
         facts = {f.id:f for f in sc.hidden_facts}
+        # Analyse und Faktenprüfung erhalten keine vollständige interne Fallakte als Kundentext.
         analysis, requests = backend.analyze({
             'chat_history':self.messages, 'employee_message':text,
             'process_status':self.process, 'escalation_level':self.level,
@@ -78,6 +86,7 @@ class Session:
             self.messages.append({'role':'assistant','content':'Ich möchte dieses Gespräch jetzt beenden.'})
             self.finish('failed','Eskalationsstufe 5 – Gesprächsabbruch')
             return
+
         goal = analysis.target_reached and set(range(1, len(sc.success_criteria)+1)) <= set(analysis.met_criteria) and not self.critical_failure
         if analysis.conversation_end != 'continue':
             if analysis.conversation_end == 'success' and goal:
@@ -93,6 +102,7 @@ class Session:
             return
         for req in requests.requests:
             f = facts.get(req.fact_id)
+            # Nur bekannte, freigegebene Kunden- oder Aktenfakten werden verarbeitet.
             if not f or not req.approved or f.id in self.released or f.access == 'evaluation_only':
                 continue
             if not req.evidence.strip() or req.evidence.casefold() not in text.casefold():
@@ -123,6 +133,7 @@ class Session:
                 self.finish('failed','Nachrichtenlimit (100) erreicht')
 
     def evaluate(self, backend):
+        """Erstellt Feedback erst nach einem abgeschlossenen Gespräch."""
         if self.status == 'active':
             raise ValueError('Feedback erst nach Gesprächsende.')
         self.feedback = backend.evaluate({'chat_history':self.messages,'case_file':self.scenario.model_dump(),'staff_lookups':self.lookups,'conversation_end_reason':self.end_reason,'status':self.status,'process_history':self.process_history,'escalation_history':self.escalation_history,'approved_references':self.scenario.approved_references})
