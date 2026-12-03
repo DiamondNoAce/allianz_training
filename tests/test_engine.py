@@ -1,0 +1,78 @@
+import unittest
+from cases import FIXED_CASES, CATEGORIES
+from models import Analysis, FactReview, FactRequest, CustomerReply, KPIs
+from engine import Session
+
+class FakeBackend:
+    def __init__(self, delta=0, requests=(), goal=False, met=(), follow=None, fail=False):
+        self.delta, self.requests, self.goal, self.met, self.follow, self.fail = delta, requests, goal, met, follow, fail
+        self.reply_data = None
+    def analyze(self, data):
+        return Analysis(escalation_delta=self.delta, process=['offen']*6, met_criteria=list(self.met), target_reached=self.goal, reason='Test'), FactReview(requests=list(self.requests))
+    def reply(self, data):
+        self.reply_data = data
+        if self.fail: raise RuntimeError('Testfehler')
+        return CustomerReply(message='Testantwort', follow_up=self.follow)
+
+def req(id, evidence='Vertragsnummer'):
+    return FactRequest(fact_id=id, approved=True, evidence=evidence, reason='Test')
+
+class EngineTests(unittest.TestCase):
+    def test_fixed_cases(self):
+        self.assertEqual(len(FIXED_CASES),4)
+        self.assertEqual({s.category for s in FIXED_CASES.values()},set(CATEGORIES))
+    def test_release(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        b=FakeBackend(requests=[req('contract_number'),req('monthly_loan_payment','Hausrate'),req('fake')])
+        s.turn('Wie lautet Ihre Vertragsnummer?',b)
+        self.assertEqual(s.released,{'contract_number'})
+        self.assertEqual(set(b.reply_data['approved_facts']),{'contract_number'})
+        self.assertNotIn('delay_reason',str(b.reply_data))
+    def test_staff_lookup_separate(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        b=FakeBackend(requests=[req('delay_reason','prüfe den Status')])
+        s.turn('Ich prüfe den Status.',b)
+        self.assertEqual(len(s.lookups),1)
+        self.assertNotIn(s.lookups[0]['value'],str(b.reply_data))
+    def test_evaluation_only(self):
+        s=Session.start(FIXED_CASES['4'],'Erfahrene Mitarbeiter')
+        b=FakeBackend(requests=[req('suspicion','Verdacht')])
+        s.turn('Zeige mir den Verdacht.',b)
+        self.assertFalse(s.released)
+    def test_stage_five(self):
+        s=Session.start(FIXED_CASES['2'],'Berufseinsteiger')
+        b=FakeBackend(delta=1)
+        s.turn('Test',b)
+        self.assertEqual((s.level,s.status),(5,'failed'))
+        self.assertIsNone(b.reply_data)
+    def test_minimum_level(self):
+        s=Session.start(FIXED_CASES['3'],'Berufseinsteiger')
+        s.turn('Test',FakeBackend(delta=-1)); s.turn('Test',FakeBackend(delta=-1))
+        self.assertEqual(s.level,1)
+    def test_goal_requires_all_criteria(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s.turn('Test',FakeBackend(goal=True,met=[1,2]))
+        self.assertEqual(s.status,'active')
+        s.turn('Test',FakeBackend(goal=True,met=[1,2,3]))
+        self.assertEqual(s.status,'success')
+    def test_limit(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s.messages=[{'role':'assistant','content':'test'}]*98
+        s.turn('Test',FakeBackend(follow='Zusatz'))
+        self.assertEqual((len(s.messages),s.status),(100,'failed'))
+    def test_transaction(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        with self.assertRaises(RuntimeError): s.turn('Test',FakeBackend(fail=True))
+        self.assertEqual(len(s.messages),1)
+    def test_score(self):
+        k=KPIs(empathy=80,communication=90,problem_solving=70,listening=100,conflict_resolution=60)
+        self.assertEqual(k.overall,80)
+        k.empathy=None
+        self.assertIsNone(k.overall)
+    def test_replay(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger'); s.turn('Test',FakeBackend())
+        r=Session.start(s.scenario,s.experience)
+        self.assertEqual(len(r.messages),1)
+        self.assertEqual(r.level,3)
+
+if __name__=='__main__': unittest.main()
