@@ -56,7 +56,7 @@ Im Browser öffnet sich die lokale Oberfläche, standardmäßig http://localhost
 
 ## 4. Ablauf testen
 
-1. Kategorie Trauer und Existenz → Pflichtszenario → Training starten.
+1. Kategorie Trauer & Existenz → Pflichtszenario → Training starten.
 2. Empathisch begrüßen und nach der Vertragsnummer fragen. Die KI soll nur die angefragte Information nennen.
 3. Beispiel: „Ich prüfe intern den Status und die Ursache der Auszahlungsverzögerung.“ Eine passende Aktenauskunft sollte rechts erscheinen. Den Fehler erst nach der Auskunft erläutern und einen konkreten nächsten Schritt/Rückruf anbieten.
 4. Alternativ im selben Fall unpassend reagieren und Eskalation auslösen. Stufe 5 beendet automatisch. Nach 100 einzelnen Chatnachrichten (beide Rollen einschließlich Einstieg) wird ebenfalls beendet.

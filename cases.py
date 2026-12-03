@@ -1,7 +1,7 @@
 """Vier unveränderliche Pflichtfälle und fachliche Trainingsvorgaben."""
 from models import Scenario, Persona, Fact
 
-CATEGORIES = ['Trauer und Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
+CATEGORIES = ['Trauer & Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
 TOPICS = {
     CATEGORIES[0]: ['Auszahlungsverzögerung nach Todesfall', 'Existenzbedrohender Großschaden (Brand / Hochwasser)', 'Pflegefall in der Familie / Demenz-Diagnose', 'Schwerer Verkehrsunfall mit Personenschaden'],
     CATEGORIES[1]: ['Ablehnung einer BU-Leistung', 'Scheidung & Trennung (Vertragsaufteilung)', 'Kündigung nach massiver Beitragserhöhung', 'Abgelehnte Kostenübernahme bei schwerer Krankheit'],

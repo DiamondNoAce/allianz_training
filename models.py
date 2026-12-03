@@ -2,7 +2,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
-Category = Literal['Trauer und Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
+Category = Literal['Trauer & Existenz', 'Konflikt & Deeskalation', 'Beratung & Geduld', 'Risiko & Compliance']
 Difficulty = Literal['Anfänger', 'Fortgeschritten', 'Experte']
 Phase = Literal['offen', 'in Bearbeitung', 'erfüllt', 'nicht anwendbar']
 
