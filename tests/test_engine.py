@@ -4,11 +4,12 @@ from models import Analysis, FactReview, FactRequest, CustomerReply, KPIs
 from engine import Session
 
 class FakeBackend:
-    def __init__(self, delta=0, requests=(), goal=False, met=(), follow=None, fail=False):
+    def __init__(self, delta=0, requests=(), goal=False, met=(), follow=None, fail=False, conversation_end='continue'):
         self.delta, self.requests, self.goal, self.met, self.follow, self.fail = delta, requests, goal, met, follow, fail
+        self.conversation_end = conversation_end
         self.reply_data = None
     def analyze(self, data):
-        return Analysis(escalation_delta=self.delta, process=['offen']*6, met_criteria=list(self.met), target_reached=self.goal, reason='Test'), FactReview(requests=list(self.requests))
+        return Analysis(escalation_delta=self.delta, process=['offen']*6, met_criteria=list(self.met), target_reached=self.goal, reason='Test', conversation_end=self.conversation_end), FactReview(requests=list(self.requests))
     def reply(self, data):
         self.reply_data = data
         if self.fail: raise RuntimeError('Testfehler')
@@ -21,6 +22,24 @@ class EngineTests(unittest.TestCase):
     def test_fixed_cases(self):
         self.assertEqual(len(FIXED_CASES),4)
         self.assertEqual({s.category for s in FIXED_CASES.values()},set(CATEGORIES))
+    def test_farewell_ends_conversation(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s.turn('Vielen Dank, auf Wiedersehen.',FakeBackend(goal=True,met=[1,2,3]))
+        self.assertNotEqual(s.status,'active')
+    def test_customer_farewell_ends_conversation(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        b=FakeBackend()
+        b.reply=lambda data: CustomerReply(message='Vielen Dank, tschüss.')
+        s.turn('Das Anliegen ist geklärt.',b)
+        self.assertNotEqual(s.status,'active')
+    def test_analysis_can_end_without_escalation_or_limit(self):
+        s=Session.start(FIXED_CASES['2'],'Berufseinsteiger')
+        s.turn('Ich kann Ihnen keine Lösung anbieten.',FakeBackend(conversation_end='failed'))
+        self.assertEqual(s.status,'failed')
+    def test_manual_end_is_available_for_feedback(self):
+        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s.finish('manual','Manuell beendet')
+        self.assertNotEqual(s.status,'active')
     def test_release(self):
         s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
         b=FakeBackend(requests=[req('contract_number'),req('monthly_loan_payment','Hausrate'),req('fake')])

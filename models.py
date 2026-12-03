@@ -60,6 +60,7 @@ class Analysis(BaseModel):
     critical_failure: bool = False
     target_reached: bool
     reason: str
+    conversation_end: Literal['continue', 'success', 'failed'] = 'continue'
 
 class FactRequest(BaseModel):
     fact_id: str

@@ -33,6 +33,16 @@ class Session:
     def finish(self, status, reason):
         self.status, self.end_reason = status, reason
 
+    @staticmethod
+    def _farewell(text):
+        normalized = text.casefold()
+        return any(marker in normalized for marker in (
+            'tschüss',
+            'auf wiedersehen',
+            'bis bald',
+            'wir sprechen uns',
+        ))
+
     def turn(self, text, backend):
         if self.status != 'active':
             raise ValueError('Gespräch ist beendet.')
@@ -69,6 +79,19 @@ class Session:
             self.messages.append({'role':'assistant','content':'Ich möchte dieses Gespräch jetzt beenden.'})
             self.finish('failed','Eskalationsstufe 5 – Gesprächsabbruch')
             return
+        goal = analysis.target_reached and set(range(1, len(sc.success_criteria)+1)) <= set(analysis.met_criteria) and not self.critical_failure
+        if analysis.conversation_end != 'continue':
+            if analysis.conversation_end == 'success' and goal:
+                self.finish('success','Szenariospezifische Trainingsziele erreicht – Gespräch abgeschlossen')
+            else:
+                self.finish('failed','Gespräch beendet – kein weiterer Lösungsfortschritt')
+            return
+        if self._farewell(text):
+            self.finish(
+                'success' if goal else 'failed',
+                'Gespräch durch Verabschiedung beendet'
+            )
+            return
         for req in requests.requests:
             f = facts.get(req.fact_id)
             if not f or not req.approved or f.id in self.released or f.access == 'evaluation_only':
@@ -85,8 +108,16 @@ class Session:
         self.messages.append({'role':'assistant','content':answer.message})
         if len(self.messages) >= MAX_MESSAGES:
             self.finish('failed','Nachrichtenlimit (100) erreicht')
+        elif self._farewell(answer.message):
+            self.finish(
+                'success' if goal else 'failed',
+                'Kunde hat das Gespräch abgeschlossen'
+            )
         elif goal:
-            self.finish('success','Szenariospezifische Trainingsziele erreicht')
+            if self._farewell(text):
+                self.finish('success','Szenariospezifische Trainingsziele erreicht – Gespräch abgeschlossen')
+            else:
+                self.finish('success','Szenariospezifische Trainingsziele erreicht')
         elif answer.follow_up and answer.follow_up.strip():
             self.messages.append({'role':'assistant','content':answer.follow_up})
             if len(self.messages) >= MAX_MESSAGES:
