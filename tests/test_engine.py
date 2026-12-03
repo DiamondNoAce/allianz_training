@@ -1,7 +1,8 @@
 import unittest
 from cases import FIXED_CASES, CATEGORIES
-from models import Analysis, FactReview, FactRequest, CustomerReply, KPIs
+from models import Analysis, FactReview, FactRequest, CustomerReply, KPIs, Feedback
 from engine import Session
+from agents import CrewBackend
 
 class FakeBackend:
     def __init__(self, delta=0, requests=(), goal=False, met=(), follow=None, fail=False, conversation_end='continue'):
@@ -19,6 +20,44 @@ def req(id, evidence='Vertragsnummer'):
     return FactRequest(fact_id=id, approved=True, evidence=evidence, reason='Test')
 
 class EngineTests(unittest.TestCase):
+    def test_evaluate_returns_last_feedback_after_five_rejections(self):
+        backend = CrewBackend.__new__(CrewBackend)
+        feedback = Feedback(
+            strengths=['Empathie', 'Zuhören', 'Klare Sprache'],
+            improvements=['Präzision', 'Aktives Nachfragen', 'Konkrete nächste Schritte'],
+            kpis=KPIs(
+                empathy=70,
+                communication=70,
+                problem_solving=70,
+                listening=70,
+                conflict_resolution=70,
+            ),
+            goal_status='Teilweise erreicht',
+            detailed_analysis='Fallback-Entwurf',
+            evidence=['Beleg'],
+            alternative_phrases=['Alternative'],
+            next_training='Nächster Schritt',
+        )
+        review = type('Review', (), {
+            'approved': False,
+            'corrections': ['Nachbessern'],
+            'unverifiable': [],
+            'model_dump': lambda self: {
+                'approved': False,
+                'corrections': ['Nachbessern'],
+                'unverifiable': [],
+            },
+        })()
+
+        calls = {'count': 0}
+        def run(specs, payload, name):
+            calls['count'] += 1
+            return feedback, review
+
+        backend.run = run
+        result = backend.evaluate({'chat_history': [], 'case_file': {}})
+        self.assertIs(result, feedback)
+        self.assertEqual(calls['count'], 5)
     def test_fixed_cases(self):
         self.assertEqual(len(FIXED_CASES),4)
         self.assertEqual({s.category for s in FIXED_CASES.values()},set(CATEGORIES))

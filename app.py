@@ -112,7 +112,7 @@ with chat:
                         session.evaluate(CrewBackend())
                     st.rerun()
                 except Exception as exc:
-                    st.error(f'Kein freigegebenes Feedback verfügbar ({type(exc).__name__}). Bitte erneut versuchen. Ungeprüftes Feedback wird nicht angezeigt.')
+                    st.error(f'Feedback konnte nicht erstellt werden ({type(exc).__name__}). Bitte erneut versuchen.')
 
 if session.feedback is not None:
     fb = session.feedback

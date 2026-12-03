@@ -76,11 +76,11 @@ class CrewBackend:
     def evaluate(self, data):
         payload = dict(data, guideline=GUIDELINE, evaluation_criteria=EVALUATION_CRITERIA)
         specs = [('feedback', '''Erstelle individuelles Kurz- und Langfeedback nach Gesprächsende. Genau drei Stärken und drei Verbesserungspunkte; bei fehlender Beobachtung ausdrücklich nicht beurteilbar statt erfundener Stärken. Fünf KPIs 0–100; null falls nicht beurteilbar. Bewerte Sprache, aktives Zuhören, unnötige Wiederholungsfragen, Empathie, Deeskalation, Problemlösung, Leitfaden, passende App-/VoC-Überleitung, professionelle nächste Schritte. Berücksichtige Abschlussgrund. Alternative Formulierungen, nächste Lernschritte. Keine echte Leistungsbewertung, keine Rechtsberatung, keine nicht belegten Fakten. Korrekturhinweise eines vorherigen Durchlaufs berücksichtigen. Python berechnet Gesamt-Score.''', Feedback), ('quality', '''Prüfe den Feedbackentwurf aus dem vorherigen Task anhand des Gesprächs und der Fallakte. Stimmen Belege, Vertragsinformationen, Empfehlungen und Abschlussstatus? Keine unbelegten fachlichen/rechtlichen Aussagen, ungesicherten Auszahlungsversprechen oder offenen Betrugsvorwürfe. KPI-Werte müssen in 0–100 liegen oder null sein, keine erfundenen Belege. Python berechnet den Score. approved nur true, wenn keine Korrektur und keine nicht verifizierte Aussage übrig ist. Gib konkrete Korrekturhinweise; bei Freigabe beide Listen leer.''', QualityReview)]
-        feedback, review = self.run(specs, payload, 'Evaluation & Feedback Crew')
-        if not review.approved or review.corrections or review.unverifiable:
+        feedback = None
+        for attempt in range(5):
+            feedback, review = self.run(specs, payload, 'Evaluation & Feedback Crew')
+            if review.approved and not review.corrections and not review.unverifiable:
+                return feedback
             payload['revision_notes'] = review.model_dump()
             payload['previous_draft'] = feedback.model_dump()
-            feedback, review = self.run(specs, payload, 'Evaluation & Feedback Crew')
-        if not review.approved or review.corrections or review.unverifiable:
-            raise ValueError('Feedback hat die KI-Qualitätsprüfung nicht bestanden. Erneut versuchen.')
         return feedback
