@@ -43,7 +43,6 @@ class Scenario(BaseModel):
     challenges: list[str]
     success_criteria: list[str] = Field(min_length=1)
     abort_criteria: list[str]
-    experience_adaptation: str
     approved_references: list[str] = Field(default_factory=list)
 
     @model_validator(mode='after')

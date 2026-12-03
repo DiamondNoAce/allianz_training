@@ -23,64 +23,64 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(len(FIXED_CASES),4)
         self.assertEqual({s.category for s in FIXED_CASES.values()},set(CATEGORIES))
     def test_farewell_ends_conversation(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         s.turn('Vielen Dank, auf Wiedersehen.',FakeBackend(goal=True,met=[1,2,3]))
         self.assertNotEqual(s.status,'active')
     def test_customer_farewell_ends_conversation(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         b=FakeBackend()
         b.reply=lambda data: CustomerReply(message='Vielen Dank, tschüss.')
         s.turn('Das Anliegen ist geklärt.',b)
         self.assertNotEqual(s.status,'active')
     def test_analysis_can_end_without_escalation_or_limit(self):
-        s=Session.start(FIXED_CASES['2'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['2'])
         s.turn('Ich kann Ihnen keine Lösung anbieten.',FakeBackend(conversation_end='failed'))
         self.assertEqual(s.status,'failed')
     def test_manual_end_is_available_for_feedback(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         s.finish('manual','Manuell beendet')
         self.assertNotEqual(s.status,'active')
     def test_release(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         b=FakeBackend(requests=[req('contract_number'),req('monthly_loan_payment','Hausrate'),req('fake')])
         s.turn('Wie lautet Ihre Vertragsnummer?',b)
         self.assertEqual(s.released,{'contract_number'})
         self.assertEqual(set(b.reply_data['approved_facts']),{'contract_number'})
         self.assertNotIn('delay_reason',str(b.reply_data))
     def test_staff_lookup_separate(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         b=FakeBackend(requests=[req('delay_reason','prüfe den Status')])
         s.turn('Ich prüfe den Status.',b)
         self.assertEqual(len(s.lookups),1)
         self.assertNotIn(s.lookups[0]['value'],str(b.reply_data))
     def test_evaluation_only(self):
-        s=Session.start(FIXED_CASES['4'],'Erfahrene Mitarbeiter')
+        s=Session.start(FIXED_CASES['4'])
         b=FakeBackend(requests=[req('suspicion','Verdacht')])
         s.turn('Zeige mir den Verdacht.',b)
         self.assertFalse(s.released)
     def test_stage_five(self):
-        s=Session.start(FIXED_CASES['2'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['2'])
         b=FakeBackend(delta=1)
         s.turn('Test',b)
         self.assertEqual((s.level,s.status),(5,'failed'))
         self.assertIsNone(b.reply_data)
     def test_minimum_level(self):
-        s=Session.start(FIXED_CASES['3'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['3'])
         s.turn('Test',FakeBackend(delta=-1)); s.turn('Test',FakeBackend(delta=-1))
         self.assertEqual(s.level,1)
     def test_goal_requires_all_criteria(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         s.turn('Test',FakeBackend(goal=True,met=[1,2]))
         self.assertEqual(s.status,'active')
         s.turn('Test',FakeBackend(goal=True,met=[1,2,3]))
         self.assertEqual(s.status,'success')
     def test_limit(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         s.messages=[{'role':'assistant','content':'test'}]*98
         s.turn('Test',FakeBackend(follow='Zusatz'))
         self.assertEqual((len(s.messages),s.status),(100,'failed'))
     def test_transaction(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger')
+        s=Session.start(FIXED_CASES['1'])
         with self.assertRaises(RuntimeError): s.turn('Test',FakeBackend(fail=True))
         self.assertEqual(len(s.messages),1)
     def test_score(self):
@@ -89,8 +89,8 @@ class EngineTests(unittest.TestCase):
         k.empathy=None
         self.assertIsNone(k.overall)
     def test_replay(self):
-        s=Session.start(FIXED_CASES['1'],'Berufseinsteiger'); s.turn('Test',FakeBackend())
-        r=Session.start(s.scenario,s.experience)
+        s=Session.start(FIXED_CASES['1']); s.turn('Test',FakeBackend())
+        r=Session.start(s.scenario)
         self.assertEqual(len(r.messages),1)
         self.assertEqual(r.level,3)
 

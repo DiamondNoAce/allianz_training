@@ -9,7 +9,6 @@ MAX_MESSAGES = 100
 @dataclass
 class Session:
     scenario: Scenario
-    experience: str
     messages: list[dict] = field(default_factory=list)
     lookups: list[dict] = field(default_factory=list)
     released: set[str] = field(default_factory=set)
@@ -24,8 +23,8 @@ class Session:
     critical_failure: bool = False
 
     @classmethod
-    def start(cls, scenario, experience):
-        s = cls(scenario=scenario.model_copy(deep=True), experience=experience, level=scenario.initial_level)
+    def start(cls, scenario):
+        s = cls(scenario=scenario.model_copy(deep=True), level=scenario.initial_level)
         s.messages.append({'role':'assistant','content':scenario.opening})
         s.escalation_history.append(s.level)
         return s
@@ -126,4 +125,4 @@ class Session:
     def evaluate(self, backend):
         if self.status == 'active':
             raise ValueError('Feedback erst nach Gesprächsende.')
-        self.feedback = backend.evaluate({'chat_history':self.messages,'case_file':self.scenario.model_dump(),'staff_lookups':self.lookups,'conversation_end_reason':self.end_reason,'status':self.status,'process_history':self.process_history,'escalation_history':self.escalation_history,'experience_level':self.experience,'approved_references':self.scenario.approved_references})
+        self.feedback = backend.evaluate({'chat_history':self.messages,'case_file':self.scenario.model_dump(),'staff_lookups':self.lookups,'conversation_end_reason':self.end_reason,'status':self.status,'process_history':self.process_history,'escalation_history':self.escalation_history,'approved_references':self.scenario.approved_references})

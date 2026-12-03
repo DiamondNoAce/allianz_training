@@ -13,7 +13,6 @@ if 'training' not in st.session_state:
 
 with st.sidebar:
     st.header('Training konfigurieren')
-    experience = st.selectbox('Erfahrungsniveau', ['Berufseinsteiger', 'Erfahrene Mitarbeiter'])
     category = st.selectbox('Kategorie', CATEGORIES)
     source = st.radio('Falltyp', ['Pflichtszenario', 'Neues KI-Szenario'])
     fixed_ids = [i for i, sc in FIXED_CASES.items() if sc.category == category]
@@ -36,15 +35,15 @@ with st.sidebar:
                 scenario = FIXED_CASES[selected]
             else:
                 with st.spinner('Scenario Designer entwickelt den Fall …'):
-                    scenario = CrewBackend().design(category, topic, difficulty, experience, [s.model_dump() for s in FIXED_CASES.values()])
-            st.session_state.training = Session.start(scenario, experience)
+                    scenario = CrewBackend().design(category, topic, difficulty, [s.model_dump() for s in FIXED_CASES.values()])
+            st.session_state.training = Session.start(scenario)
             st.rerun()
         except Exception as exc:
             st.error(f'Start nicht möglich ({type(exc).__name__}). Prüfe .env, Modell, API-Verbindung oder versuche es erneut.')
     if st.session_state.training:
         if st.button('Denselben Fall erneut trainieren', use_container_width=True):
             current = st.session_state.training
-            st.session_state.training = Session.start(current.scenario, current.experience)
+            st.session_state.training = Session.start(current.scenario)
             st.rerun()
         if st.button('Training löschen', use_container_width=True):
             st.session_state.training = None
@@ -65,7 +64,7 @@ if session is None:
 
 sc = session.scenario
 st.subheader(sc.title if sc.category != 'Risiko & Compliance' else 'Klärung eines Versicherungsanliegens')
-st.caption(f'{sc.category} · {sc.difficulty} · {session.experience}')
+st.caption(f'{sc.category} · {sc.difficulty}')
 chat, side = st.columns([3, 1])
 with side:
     st.markdown('**Deine Rolle**')
